@@ -100,8 +100,8 @@ nav{transition:box-shadow .3s}nav.sc{box-shadow:0 6px 20px #0f1f3d14}nav .w{tran
 .pbox{background-size:200% 200%;animation:bgm 8s ease infinite}
 #top{position:fixed;right:18px;bottom:20px;width:44px;height:44px;border:0;border-radius:50%;background:var(--n);color:#fff;font-size:20px;cursor:pointer;opacity:0;transform:translateY(20px);pointer-events:none;transition:.3s;z-index:40}#top.show{opacity:1;transform:none;pointer-events:auto}#top:hover{background:var(--g)}
 </style></head><body>
-<nav><div class="w"><a class="logo" href="#/">RC <b>Shopping</b> Store</a><a class="l" href="#/">Home</a><a class="l" href="#/products">All Products</a>
-<a class="ic" href="#/cart" aria-label="Cart">🛒<span class="cnt" id="cnt"></span></a><a class="ic" href="#/admin" aria-label="Admin">👤</a></div></nav>
+<nav><div class="w"><a class="logo" href="#home">RC <b>Shopping</b> Store</a><a class="l" href="#home">Home</a><a class="l" href="#products">All Products</a>
+<a class="ic" href="#cart" aria-label="Cart">🛒<span class="cnt" id="cnt"></span></a><a class="ic" href="#admin" aria-label="Admin">👤</a></div></nav>
 <main class="w" id="app"></main><footer>© RC Shopping Store · Orders are placed via WhatsApp</footer>
 <script type="application/json" id="seed">null</script>
 <script>
@@ -113,22 +113,22 @@ const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return 
 let db=rd('rc_db',{products:[],admin:null,next:1}),cart=rd('rc_cart',[]),q='',cat='';
 try{const sd=JSON.parse(document.getElementById('seed').textContent);if(sd&&sd.products&&(!db.ver||sd.ver>db.ver))db={...sd}}catch{}
 if(!db.admin)db.admin={u:'RCADMIN',salt:'rc7391f8684ba8fce4',h:'b1d6868046b1c3ee94e23b8c94d035aae043f3317693af63f11d7b3fc85859a3'};
-const saveDb=()=>{db.ver=Date.now();try{localStorage.setItem('rc_db',JSON.stringify(db));return true}catch{toast('Storage is full. Remove some images or products.',1);return false}};
+const saveDb=()=>{db.ver=Date.now();try{localStorage.setItem('rc_db',JSON.stringify(db))}catch{if(!window.claude){toast('Storage is full. Remove some images or products.',1);return false}}clearTimeout(pt);pt=setTimeout(live,900);return true};
 const saveCart=()=>{localStorage.setItem('rc_cart',JSON.stringify(cart));const n=cart.reduce((a,c)=>a+c.qty,0);$('#cnt').textContent=n||''};
 const P=id=>db.products.find(p=>p.id===id),inCart=id=>cart.filter(c=>c.id===id).reduce((a,c)=>a+c.qty,0);
 const disc=p=>p.mp>p.price?Math.round((1-p.price/p.mp)*100):0,optTxt=o=>Object.entries(o||{}).map(([k,v])=>k+': '+v).join(', ');
 function toast(m,b){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast'+(b?' bad':'');t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2800)}
 function tidy(){const u={};cart=cart.filter(c=>{const p=P(c.id);if(!p||!p.vars.every(v=>v.options.some(o=>(typeof o==="string"?o:o.l)===(c.opts||{})[v.name]&&!(o.off))))return false;const room=p.stock-(u[c.id]||0);if(room<=0)return false;c.qty=Math.max(1,Math.min(c.qty,room));u[c.id]=(u[c.id]||0)+c.qty;return true});saveCart()}
 const stT=p=>p.stock<=0?['o','Out of stock']:['',p.stock<=5?'Only '+p.stock+' left':'In stock ('+p.stock+' available)'];
-const card=p=>{const d=disc(p),[c,t]=stT(p);return `<a class="card ${p.stock?'':'oos'}" href="#/product/${p.id}"><div class="im"><img src="${esc(p.imgs[0]||'')}" alt="${esc(p.name)}">${p.stock?'':'<span class="bg">OUT OF STOCK</span>'}${d&&p.stock?`<span class="bg d">-${d}%</span>`:''}</div><div class="bd"><h3>${esc(p.name)}</h3>${p.mp>p.price?`<div class="mp">Market Price: <s>${rs(p.mp)}</s></div>`:''}<div class="pr">Our Price<b>${rs(p.price)}</b></div><div class="st ${c}">${t}</div></div></a>`};
+const card=p=>{const d=disc(p),[c,t]=stT(p);return `<a class="card ${p.stock?'':'oos'}" href="#product-${p.id}"><div class="im"><img src="${esc(p.imgs[0]||'')}" alt="${esc(p.name)}">${p.stock?'':'<span class="bg">OUT OF STOCK</span>'}${d&&p.stock?`<span class="bg d">-${d}%</span>`:''}</div><div class="bd"><h3>${esc(p.name)}</h3>${p.mp>p.price?`<div class="mp">Market Price: <s>${rs(p.mp)}</s></div>`:''}<div class="pr">Our Price<b>${rs(p.price)}</b></div><div class="st ${c}">${t}</div></div></a>`};
 function home(hero){const cats=[...new Set(db.products.map(p=>p.cat).filter(Boolean))];
 app.innerHTML=`<section class="hero"><h1>${hero?'Find Your Product':'All Products'}</h1><input class="sb" id="s" type="search" placeholder="Search products by name..." value="${esc(q)}"></section><div class="chips" id="ch"></div><div class="grid" id="gr"></div>`;
 const draw=()=>{$('#ch').innerHTML=cats.length?['',...cats].map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${esc(c)}">${c?esc(c):'All'}</button>`).join(''):'';const k=q.trim().toLowerCase(),l=db.products.filter(p=>(!cat||p.cat===cat)&&p.name.toLowerCase().includes(k));$('#gr').innerHTML=l.length?l.map(card).join(''):`<div class="em">${db.products.length?'No products match your search.':'No products yet. Add products from the admin page.'}</div>`};
 draw();$('#s').oninput=e=>{q=e.target.value;draw()};app.onclick=e=>{const b=e.target.closest('.chip');if(b){cat=b.dataset.c;draw()}}}
 const lb=o=>typeof o==='string'?o:o.l,imO=o=>typeof o==='string'?'':(o.img||''),offO=o=>typeof o!=='string'&&!!o.off;
-function product(id){const p=P(id);if(!p){app.innerHTML='<div class="em">Product not found. <a href="#/products"><b>Browse products</b></a></div>';app.onclick=null;return}
+function product(id){const p=P(id);if(!p){app.innerHTML='<div class="em">Product not found. <a href="#products"><b>Browse products</b></a></div>';app.onclick=null;return}
 const sel={};let qty=1;const d=disc(p),[sc,st]=stT(p);
-app.innerHTML=`<div class="crumb"><a href="#/">Home</a> › <a href="#/products">Products</a>${p.cat?' › '+esc(p.cat):''} › <span>${esc(p.name)}</span></div>
+app.innerHTML=`<div class="crumb"><a href="#home">Home</a> › <a href="#products">Products</a>${p.cat?' › '+esc(p.cat):''} › <span>${esc(p.name)}</span></div>
 <div class="pd"><div><div class="main" id="mn"><img id="mi" src="${esc(p.imgs[0]||'')}" alt=""></div>${p.imgs.length>1?`<div class="th">${p.imgs.map((u,i)=>`<img src="${esc(u)}" class="${i?'':'on'}" data-i="${i}">`).join('')}</div>`:''}</div>
 <div class="inf"><h1>${esc(p.name)}</h1>
 <div class="pbox"><span class="big">${rs(p.price)}</span>${p.mp>p.price?`<s>${rs(p.mp)}</s>`:''}${d?`<span class="dc">-${d}% OFF</span>`:''}</div>
@@ -148,11 +148,11 @@ const a=t.dataset.a;if(a==='mn'){qty=Math.max(1,qty-1);$('#qv').textContent=qty}
 if(a==='pl'){if(qty>=p.stock)toast('Only '+p.stock+' available in stock',1);else{qty++;$('#qv').textContent=qty}}
 if(a==='add'){if(!need())return;if(inCart(p.id)+qty>p.stock)return toast('Only '+p.stock+' in stock ('+inCart(p.id)+' already in your cart)',1);const o=opts(),k=JSON.stringify(o),x=cart.find(c=>c.id===p.id&&JSON.stringify(c.opts)===k);x?x.qty+=qty:cart.push({id:p.id,qty,opts:o});saveCart();fly($('#mi'));toast('Added to cart ✓');const c=$('#cnt');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');const o2=t.innerHTML;t.textContent='✓ Added';setTimeout(()=>t.innerHTML=o2,1200)}
 if(a==='buy'){if(!need())return;summary([{id:p.id,qty,opts:opts()}])}}}
-function cartPage(){if(!cart.length){app.innerHTML='<div class="em" style="padding:70px 0"><h2>Your cart is empty</h2><a class="btn" href="#/products">Start Shopping</a></div>';app.onclick=null;return}
+function cartPage(){if(!cart.length){app.innerHTML='<div class="em" style="padding:70px 0"><h2>Your cart is empty</h2><a class="btn" href="#products">Start Shopping</a></div>';app.onclick=null;return}
 const sub=cart.reduce((a,c)=>a+P(c.id).price*c.qty,0);
-app.innerHTML=`<h1 style="margin-top:26px">Shopping Cart</h1>${cart.map((c,i)=>{const p=P(c.id);return `<div class="cl"><img src="${esc(p.imgs[0]||'')}" alt=""><div><b><a href="#/product/${p.id}">${esc(p.name)}</a></b><br>${optTxt(c.opts)?`<small>${esc(optTxt(c.opts))}</small><br>`:''}<small>Unit price: ${rs(p.price)}</small></div><div class="r"><div class="qty"><button data-a="dec" data-i="${i}">−</button><span>${c.qty}</span><button data-a="inc" data-i="${i}">+</button></div><div><b>${rs(p.price*c.qty)}</b></div><button class="rm" data-a="del" data-i="${i}">Remove</button></div></div>`}).join('')}
+app.innerHTML=`<h1 style="margin-top:26px">Shopping Cart</h1>${cart.map((c,i)=>{const p=P(c.id);return `<div class="cl"><img src="${esc(p.imgs[0]||'')}" alt=""><div><b><a href="#product-${p.id}">${esc(p.name)}</a></b><br>${optTxt(c.opts)?`<small>${esc(optTxt(c.opts))}</small><br>`:''}<small>Unit price: ${rs(p.price)}</small></div><div class="r"><div class="qty"><button data-a="dec" data-i="${i}">−</button><span>${c.qty}</span><button data-a="inc" data-i="${i}">+</button></div><div><b>${rs(p.price*c.qty)}</b></div><button class="rm" data-a="del" data-i="${i}">Remove</button></div></div>`}).join('')}
 <div class="tot"><div><span>Subtotal</span><span>${rs(sub)}</span></div><div><span>Delivery Fee</span><span>${rs(FEE)}</span></div><div class="g"><span>Grand Total</span><span>${rs(sub+FEE)}</span></div></div>
-<div class="acts" style="justify-content:flex-end;margin-bottom:60px"><a class="btn a" href="#/products" style="flex:0 0 auto">Continue Shopping</a><button class="btn" data-a="out" style="flex:0 0 auto">Buy Now / Checkout</button></div>`;
+<div class="acts" style="justify-content:flex-end;margin-bottom:60px"><a class="btn a" href="#products" style="flex:0 0 auto">Continue Shopping</a><button class="btn" data-a="out" style="flex:0 0 auto">Buy Now / Checkout</button></div>`;
 app.onclick=e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,c=cart[t.dataset.i];
 if(a==='inc'){if(inCart(c.id)>=P(c.id).stock)return toast('Only '+P(c.id).stock+' available in stock',1);c.qty++}else if(a==='dec'){if(c.qty>1)c.qty--}else if(a==='del'){const r=t.closest('.cl');r.classList.add('out');setTimeout(()=>{cart.splice(t.dataset.i,1);saveCart();cartPage()},260);return}else if(a==='out')return summary(cart.map(x=>({...x})));saveCart();cartPage()}}
 function summary(items){const u={},rows=[];for(const it of items){const p=P(it.id);u[it.id]=(u[it.id]||0)+it.qty;if(!p||p.stock<u[it.id]){toast('Sorry, not enough stock for "'+(p?p.name:'an item')+'".',1);return route()}rows.push({p,qty:it.qty,opts:it.opts})}
@@ -166,25 +166,48 @@ o.innerHTML=`<div class="md"><h2 style="margin-top:0">Order Summary</h2><table><
 document.body.append(o);o.onclick=e=>{if(e.target===o||e.target.id==='cx')o.remove()}}
 /* ---------- ADMIN ---------- */
 const hashPw=async(pw,salt)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const isAdmin=()=>sessionStorage.getItem('rc_admin')==='1';
+const isAdmin=()=>{try{return sessionStorage.getItem('rc_admin')==='1'}catch{return !!window.__adm}};const setAdm=on=>{window.__adm=on;try{on?sessionStorage.setItem('rc_admin','1'):sessionStorage.removeItem('rc_admin')}catch{}};
 async function adminPage(){
 if(!db.admin){app.innerHTML=`<div class="lg"><h2 style="margin-top:0">Create Admin Account</h2><p class="mp">First time setup. Choose your admin username and a strong password.</p><div class="f"><label>Username</label><input id="u"></div><div class="f"><label>Password (min 8 characters)</label><input id="p" type="password"></div><button class="btn" id="go" style="width:100%">Create Account</button></div>`;
-$('#go').onclick=async()=>{const u=$('#u').value.trim(),p=$('#p').value;if(!u||p.length<8)return toast('Enter a username and a password of 8+ characters',1);const salt=crypto.getRandomValues(new Uint32Array(4)).join('');db.admin={u,salt,h:await hashPw(p,salt)};saveDb();sessionStorage.setItem('rc_admin','1');adminPage()};return}
+$('#go').onclick=async()=>{const u=$('#u').value.trim(),p=$('#p').value;if(!u||p.length<8)return toast('Enter a username and a password of 8+ characters',1);const salt=crypto.getRandomValues(new Uint32Array(4)).join('');db.admin={u,salt,h:await hashPw(p,salt)};saveDb();setAdm(1);adminPage()};return}
 if(!isAdmin()){app.innerHTML=`<div class="lg"><h2 style="margin-top:0">Admin Login</h2><div class="f"><label>Username</label><input id="u"></div><div class="f"><label>Password</label><input id="p" type="password"></div><button class="btn" id="go" style="width:100%">Log In</button></div>`;
-const go=async()=>{if($('#u').value.trim()===db.admin.u&&await hashPw($('#p').value,db.admin.salt)===db.admin.h){sessionStorage.setItem('rc_admin','1');adminPage()}else toast('Invalid username or password',1)};$('#go').onclick=go;$('#p').onkeydown=e=>{if(e.key==='Enter')go()};return}
+const go=async()=>{if($('#u').value.trim()===db.admin.u&&await hashPw($('#p').value,db.admin.salt)===db.admin.h){setAdm(1);adminPage()}else toast('Invalid username or password',1)};$('#go').onclick=go;$('#p').onkeydown=e=>{if(e.key==='Enter')go()};return}
 const pr=db.products,av=pr.filter(p=>p.stock>0).length,cn=new Set(pr.map(p=>p.cat).filter(Boolean)).size;
 app.innerHTML=`<div class="stats"><div class="stat"><b>${pr.length}</b>Total Products</div><div class="stat"><b>${av}</b>Available Products</div><div class="stat"><b>${pr.length-av}</b>Out of Stock Products</div><div class="stat"><b>${cn}</b>Total Categories</div></div>
-<div class="hd"><h2>Products</h2><span><button class="btn s" data-a="pub">Publish Store File</button> <button class="btn a s" data-a="bk">Download Backup</button> <button class="btn a s" data-a="lo">Log Out</button> <button class="btn" data-a="new">+ Add Product</button></span></div>
+<div class="hd"><h2>Products</h2><span><button class="btn s" data-a="gh">GitHub Sync</button> <button class="btn a s" data-a="pub">Download Store File</button> <button class="btn a s" data-a="bk">Download Backup</button> <button class="btn a s" data-a="lo">Log Out</button> <button class="btn" data-a="new">+ Add Product</button></span></div>
 <div class="tw"><table style="min-width:640px"><tr><th></th><th>Name</th><th>Category</th><th>Market</th><th>Our Price</th><th>Stock</th><th></th></tr>${pr.map(p=>`<tr><td><img src="${esc(p.imgs[0]||'')}" alt=""></td><td><b>${esc(p.name)}</b></td><td>${esc(p.cat)}</td><td>${rs(p.mp)}</td><td>${rs(p.price)}</td><td>${p.stock>0?`<span class="pill">${p.stock}</span>`:'<span class="pill o">OUT OF STOCK</span>'}</td><td style="white-space:nowrap"><button class="btn a s" data-e="${p.id}">Edit</button> <button class="btn x s" data-d="${p.id}">Delete</button></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--m)">No products yet. Click "Add Product".</td></tr>'}</table></div>`;
 app.onclick=e=>{const t=e.target.closest('[data-a],[data-e],[data-d]');if(!t)return;
-if(t.dataset.a==='pub')pub();if(t.dataset.a==='lo'){sessionStorage.removeItem('rc_admin');adminPage()}
+if(t.dataset.a==='pub')pub();if(t.dataset.a==='gh')ghModal();if(t.dataset.a==='lo'){setAdm(0);adminPage()}
 if(t.dataset.a==='new')form(null);if(t.dataset.e)form(P(+t.dataset.e));
-if(t.dataset.a==='bk'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='rc-store-backup.json';a.click()}
-if(t.dataset.d){const p=P(+t.dataset.d);if(confirm('Permanently delete "'+p.name+'"? This cannot be undone.')){db.products=db.products.filter(x=>x!==p);saveDb();toast('Product deleted');adminPage()}}}}
-function pub(){if(!db.ver)db.ver=Date.now();const c=document.documentElement.cloneNode(true);const a=c.querySelector('#app');a.innerHTML='';a.className='w';c.querySelectorAll('.ann,#top,.ov,.toast').forEach(e=>e.remove());c.querySelector('nav').removeAttribute('class');c.querySelector('#cnt').textContent='';
-c.querySelector('#seed').textContent=JSON.stringify(db).replace(/</g,'\\u003c');
-const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['<!doctype html>\n'+c.outerHTML],{type:'text/html'}));l.download='rc-shopping-store.html';l.click();
-const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="md"><h2 style="margin-top:0">Store file downloaded ✓</h2><p>The file <b>rc-shopping-store.html</b> now contains all your products. To let customers see them:</p><ol><li>Upload this file to a free website host (for example <b>Netlify Drop</b>: drag and drop the file) or send the file to your customers.</li><li>Share the new link. Everyone will see your current products.</li><li>Whenever you add, edit or change stock, click <b>Publish Store File</b> again and upload the new file.</li></ol><div class="acts"><button class="btn" id="okk">Got it</button></div></div>';document.body.append(o);o.onclick=e=>{if(e.target===o||e.target.id==='okk')o.remove()}}
+if(t.dataset.a==='bk'){dl('rc-store-backup.json',JSON.stringify(db))}
+if(t.dataset.d){const p=P(+t.dataset.d),o=document.createElement('div');o.className='ov';o.innerHTML='<div class="md" style="max-width:420px"><h2 style="margin-top:0">Delete product?</h2><p>Permanently delete <b>'+esc(p.name)+'</b>? This cannot be undone.</p><div class="acts"><button class="btn a" id="no">Cancel</button><button class="btn x" id="yes">Delete</button></div></div>';document.body.append(o);o.onclick=e=>{if(e.target===o||e.target.id==='no')o.remove();if(e.target.id==='yes'){o.remove();db.products=db.products.filter(x=>x!==p);saveDb();toast('Product deleted');adminPage()}}}}}
+function buildHtml(){if(!db.ver)db.ver=Date.now();const c=document.documentElement.cloneNode(true),a=c.querySelector('#app');a.innerHTML='';a.className='w';c.querySelectorAll('.ann,#top,.ov,.toast').forEach(e=>e.remove());c.querySelector('nav').removeAttribute('class');c.querySelector('#cnt').textContent='';c.querySelector('#seed').textContent=JSON.stringify(db).replace(/</g,'\\u003c');return '<!doctype html>\n'+c.outerHTML}
+let pt,warned=0;
+const GH=()=>{try{return JSON.parse(localStorage.getItem('rc_gh'))}catch{return null}};
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+async function gh(c,path,method,body){const r=await fetch('https://api.github.com/repos/'+c.repo+'/contents/'+c.dir+path+(method==='GET'?'?ref='+encodeURIComponent(c.branch):''),{method,headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body&&JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok&&!(method==='GET'&&r.status===404))throw new Error(r.status===401||r.status===403||r.status===404?'No permission (check the token, repository name and "Contents: Read and write")':(j.message||'GitHub error '+r.status));return{status:r.status,j}}
+async function ghPublish(c){const{admin,...d}=db;for(let i=0;i<3;i++){const g=await gh(c,'products.json','GET'),b={message:'Update products',content:b64(JSON.stringify(d)),branch:c.branch};if(g.status===200)b.sha=g.j.sha;try{await gh(c,'products.json','PUT',b);return}catch(e){if(i===2||!/sha|match|conflict/i.test(e.message))throw e;await new Promise(r=>setTimeout(r,800))}}}
+async function ghImage(u,c){const m=u.match(/^data:image\/[\w+]+;base64,(.+)$/);if(!m)return u;const n='images/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'.jpg';await gh(c,n,'PUT',{message:'Add product image',content:m[1],branch:c.branch});return n}
+function ghGuess(){const m=location.hostname.match(/^(.+)\.github\.io$/);if(!m)return'';const sg=location.pathname.split('/')[1];return m[1]+'/'+(sg&&!sg.includes('.')?sg:location.hostname)}
+function ghModal(){const c=GH()||{repo:ghGuess(),branch:'main',dir:'',token:''};const o=document.createElement('div');o.className='ov';
+o.innerHTML=`<div class="md"><h2 style="margin-top:0">GitHub Sync</h2><p class="mp">Saves your products to your GitHub repository so every customer sees them (about 1 minute after each change).</p>
+<div class="f"><label>Repository (owner/name)</label><input id="gr" value="${esc(c.repo)}" placeholder="yourname/rc-shopping-store"></div>
+<div class="two"><div class="f"><label>Branch</label><input id="gb" value="${esc(c.branch)}"></div><div class="f"><label>Site folder (blank if root; "docs" if Pages uses /docs)</label><input id="gd" value="${esc(c.dir.replace(/\/$/,''))}"></div></div>
+<div class="f"><label>Access token</label><input id="gt" type="password" value="${esc(c.token)}" placeholder="github_pat_..." autocomplete="off"><small>Create at GitHub → Settings → Developer settings → Fine-grained tokens. Repository access: <b>only this repository</b>. Permission: <b>Contents → Read and write</b>. It is stored only in this browser, never in the site file.</small></div>
+<div class="acts"><button class="btn a" id="dc">Disconnect</button><button class="btn" id="sv2">Save &amp; Publish Now</button></div></div>`;
+document.body.append(o);o.onclick=e=>{if(e.target===o)o.remove()};const g=x=>o.querySelector(x);
+g('#dc').onclick=()=>{try{localStorage.removeItem('rc_gh')}catch{}o.remove();toast('GitHub Sync disconnected')};
+g('#sv2').onclick=async()=>{const n={repo:g('#gr').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),branch:g('#gb').value.trim()||'main',dir:g('#gd').value.trim().replace(/^\/|\/$/g,''),token:g('#gt').value.trim()};n.dir=n.dir?n.dir+'/':'';
+if(!/^[\w.-]+\/[\w.-]+$/.test(n.repo)||!n.token)return toast('Enter the repository (owner/name) and the token',1);
+try{localStorage.setItem('rc_gh',JSON.stringify(n))}catch{return toast('Could not save settings in this browser',1)}
+o.remove();live()}}
+async function live(){const cf=GH();if(cf){toast('Publishing to GitHub…');try{await ghPublish(cf);toast('Published ✓ Customers will see it in about a minute.')}catch(e){toast('GitHub sync failed: '+e.message,1)}return}
+let art=null;try{art=window.claude&&await claude.use('artifact')}catch{}
+if(!art){if(!warned++)toast('Saved on this device only. Open Admin → GitHub Sync so customers can see your changes.',1);return}
+toast('Publishing to customers…');
+try{await art.publish(buildHtml())}catch(e){if(e&&e.code==='conflict')return;toast(e&&(e.code==='not_writer'||e.code==='not_granted')?'Only the store owner (signed in to Claude) can publish changes to customers.':'Could not publish: '+((e&&e.message)||'error'),1)}}
+async function dl(name,text){let d=null;try{d=window.claude&&await claude.use('downloads')}catch{}if(d){try{await d.save({filename:name,data:text})}catch{}return}const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([text]));l.download=name;l.click()}
+function pub(){dl('rc-shopping-store.html',buildHtml());toast('Store file downloaded')}
 const shrink=(f,mx=800)=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const i=new Image();i.onerror=no;i.onload=()=>{const s=Math.min(1,mx/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.75))};i.src=r.result};r.readAsDataURL(f)});
 function form(p){let imgs=p?[...p.imgs]:[];const cats=[...new Set(db.products.map(x=>x.cat).filter(Boolean))];
 let vs=(p?p.vars:[]).map(v=>({name:v.name,options:v.options.map(o=>typeof o==='string'?{l:o}:{...o})}));
@@ -205,13 +228,14 @@ g('#vg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.d
 g('#im').onclick=e=>{const b=e.target.closest('[data-r]');if(b){imgs.splice(b.dataset.r,1);draw()}};
 g('#fi').onchange=async e=>{for(const f of e.target.files){try{imgs.push(await shrink(f));draw()}catch{toast('Could not read '+f.name,1)}}e.target.value=''};
 g('#cx').onclick=()=>o.remove();
-g('#sv').onclick=()=>{const name=g('#nm').value.trim(),price=+g('#pr').value;if(!name)return toast('Product name is required',1);if(g('#pr').value===''||price<0)return toast('Enter a valid selling price',1);
+g('#sv').onclick=async()=>{const name=g('#nm').value.trim(),price=+g('#pr').value;if(!name)return toast('Product name is required',1);if(g('#pr').value===''||price<0)return toast('Enter a valid selling price',1);
+let im=imgs;const cfg=GH();if(cfg){try{toast('Uploading images…');im=[];for(const u of imgs)im.push(u.startsWith('data:')?await ghImage(u,cfg):u)}catch(er){return toast('Image upload failed: '+er.message,1)}}
 const vars=vs.filter(v=>v.name.trim()).map(v=>({name:v.name.trim(),options:v.options.filter(x=>x.l.trim()).map(x=>{const r={l:x.l.trim()};if(x.img)r.img=x.img;if(x.off)r.off=1;return r})})).filter(v=>v.options.length);
-const d={name,price,mp:g('#mp').value===''?price:Math.max(0,+g('#mp').value),stock:Math.max(0,Math.floor(+g('#st').value||0)),cat:g('#ct').value.trim(),desc:g('#ds').value,imgs,vars},bak=JSON.stringify(db);
+const d={name,price,mp:g('#mp').value===''?price:Math.max(0,+g('#mp').value),stock:Math.max(0,Math.floor(+g('#st').value||0)),cat:g('#ct').value.trim(),desc:g('#ds').value,imgs:im,vars},bak=JSON.stringify(db);
 if(p)Object.assign(p,d);else db.products.unshift({id:db.next++,...d});
 if(!saveDb()){db=JSON.parse(bak);return}o.remove();toast(p?'Product updated':'Product added');adminPage()}}
-function route(){const[,a,b]=(location.hash.slice(1)||'/').split('/');window.scrollTo(0,0);tidy();app.classList.remove("pg");void app.offsetWidth;app.classList.add("pg");
-if(a==='product')product(+b);else if(a==='cart')cartPage();else if(a==='admin')adminPage();else home(!a)}
+function route(){const[a,b]=(location.hash.slice(1)||'home').split('-');window.scrollTo(0,0);tidy();app.classList.remove("pg");void app.offsetWidth;app.classList.add("pg");
+if(a==='product')product(+b);else if(a==='cart')cartPage();else if(a==='admin')adminPage();else home(a!=='products')}
 /* ---------- EXTRA EFFECTS ---------- */
 (()=>{const nav=document.querySelector('nav'),tp=document.createElement('button');tp.id='top';tp.textContent='↑';tp.setAttribute('aria-label','Back to top');tp.onclick=()=>scrollTo({top:0,behavior:'smooth'});document.body.append(tp);
 addEventListener('scroll',()=>{nav.classList.toggle('sc',scrollY>10);tp.classList.toggle('show',scrollY>500)},{passive:true});
@@ -222,9 +246,10 @@ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){cons
 const count=el=>{const n=+el.textContent;if(!n||el.dataset.done)return;el.dataset.done=1;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)};
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;const l=n.matches('.card,.cl,.stat,.tot')?[n]:[...n.querySelectorAll('.card,.cl,.stat,.tot')];
 l.forEach(el=>{if(el.matches('.stat'))count(el.querySelector('b'));if(el.classList.contains('rv'))return;const i=[...el.parentNode.children].indexOf(el);el.dataset.d=(i%8)*70;el.style.transitionDelay=el.dataset.d+'ms';el.classList.add('rv');io.observe(el)})}))).observe(document.getElementById('app'),{childList:true,subtree:true});
-window.fly=img=>{const c=document.querySelector('.ic[href="#/cart"]');if(!img||!c)return;const a=img.getBoundingClientRect(),b=c.getBoundingClientRect(),f=img.cloneNode();f.style.cssText=`position:fixed;z-index:200;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;object-fit:cover;border-radius:16px;pointer-events:none;transform:none;transition:none`;document.body.append(f);
+window.fly=img=>{const c=document.querySelector('.ic[href="#cart"]');if(!img||!c)return;const a=img.getBoundingClientRect(),b=c.getBoundingClientRect(),f=img.cloneNode();f.style.cssText=`position:fixed;z-index:200;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;object-fit:cover;border-radius:16px;pointer-events:none;transform:none;transition:none`;document.body.append(f);
 f.animate([{transform:'translate(0,0) scale(1)',opacity:1,borderRadius:'16px'},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${40/a.width})`,opacity:.4,borderRadius:'50%'}],{duration:850,easing:'cubic-bezier(.6,-.15,.7,.4)'}).onfinish=()=>f.remove()};
 document.querySelector('nav').insertAdjacentHTML('beforebegin','<div class="ann"><div class="mq">'+('<span>🚚 Delivery fee Rs. 450 per order</span><span>💬 Order easily through WhatsApp</span><span>🏷️ Compare Market Price vs Our Price and save</span>'.repeat(4))+'</div></div>')})();
 
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);
+(async()=>{app.innerHTML='<div class="em">Loading…</div>';try{const r=await fetch('products.json?v='+Date.now());if(r.ok){const sd=await r.json();if(sd&&Array.isArray(sd.products)&&(!db.ver||sd.ver>db.ver))db={...db,products:sd.products,next:sd.next||db.next,ver:sd.ver}}}catch{}route()})();
 </script></body></html>
